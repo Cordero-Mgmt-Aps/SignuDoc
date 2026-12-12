@@ -21,6 +21,7 @@ import {
   normalizeDatabaseUrl,
   resolveMigrationDatabaseUrl,
 } from "./database-url.mjs";
+import { mapSchemaSql, readDatabaseSchema } from "./database-schema.mjs";
 
 const DEFAULT_MIGRATIONS_DIR = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -42,6 +43,7 @@ export async function runMigrations({
   connectionString,
   log = console.log,
   migrationsDir = DEFAULT_MIGRATIONS_DIR,
+  schema = readDatabaseSchema(),
 }) {
   const client = new pg.Client({
     application_name: "signudoc-migrate",
@@ -52,16 +54,37 @@ export async function runMigrations({
   await client.connect();
 
   try {
+    if (schema !== undefined) {
+      // The app role cannot create schemas and should not need to.
+      const found = await client.query(
+        "select 1 from pg_namespace where nspname = $1",
+        [schema],
+      );
+
+      if (found.rowCount === 0) {
+        throw new Error(
+          `Schema "${schema}" does not exist. Provision it first (db/platform).`,
+        );
+      }
+
+      await client.query(`set search_path to ${schema}`);
+    }
+
     await client.query("select pg_advisory_lock($1)", [ADVISORY_LOCK_ID]);
-    await client.query(`
+    await client.query(
+      mapSchemaSql(
+        `
       create table if not exists public.signudoc_migrations (
         version text primary key,
         applied_at timestamptz not null default now()
       )
-    `);
+    `,
+        schema,
+      ),
+    );
 
     const appliedResult = await client.query(
-      "select version from public.signudoc_migrations",
+      mapSchemaSql("select version from public.signudoc_migrations", schema),
     );
     const appliedVersions = new Set(
       appliedResult.rows.map((row) => row.version),
@@ -81,9 +104,12 @@ export async function runMigrations({
       await client.query("begin");
 
       try {
-        await client.query(sql);
+        await client.query(mapSchemaSql(sql, schema));
         await client.query(
-          "insert into public.signudoc_migrations (version) values ($1)",
+          mapSchemaSql(
+            "insert into public.signudoc_migrations (version) values ($1)",
+            schema,
+          ),
           [version],
         );
         await client.query("commit");
@@ -141,7 +167,7 @@ async function main() {
   if (!target) {
     const message = `[migrate] no database URL found (looked for ${DATABASE_URL_VARIABLES.join(", ")}).`;
 
-    if (optional) {
+    if (optional && readDatabaseSchema() === undefined) {
       console.warn(
         `${message} Skipping. Run "npm run db:migrate" once a database is connected, or deploy again.`,
       );
@@ -153,12 +179,17 @@ async function main() {
     return;
   }
 
-  const result = await runMigrations({ connectionString: target.value });
+  const schema = readDatabaseSchema();
+  const result = await runMigrations({
+    connectionString: target.value,
+    schema,
+  });
+  const where = schema ? ` in schema ${schema}` : "";
 
   console.log(
     result.applied.length > 0
-      ? `[migrate] done: applied ${String(result.applied.length)} of ${String(result.total)} migration(s) using ${target.name}.`
-      : `[migrate] done: database is up to date (${String(result.total)} migration(s), ${target.name}).`,
+      ? `[migrate] done: applied ${String(result.applied.length)} of ${String(result.total)} migration(s) using ${target.name}${where}.`
+      : `[migrate] done: database is up to date (${String(result.total)} migration(s), ${target.name})${where}.`,
   );
 }
 

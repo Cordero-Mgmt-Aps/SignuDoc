@@ -53,6 +53,16 @@ export default async function globalSetup() {
   try {
     await client.query("drop schema if exists public cascade");
     await client.query("create schema public");
+
+    // With DATABASE_SCHEMA set, the app lives in that schema instead, so it
+    // starts empty too. `public` stays empty: a table there is a missed mapping.
+    const { readDatabaseSchema } = await import("../db/database-schema.mjs");
+    const schema = readDatabaseSchema();
+
+    if (schema) {
+      await client.query(`drop schema if exists "${schema}" cascade`);
+      await client.query(`create schema "${schema}"`);
+    }
   } finally {
     await client.end();
   }

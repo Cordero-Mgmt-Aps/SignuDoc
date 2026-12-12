@@ -17,6 +17,8 @@
 
 import pg from "pg";
 
+import { databaseSchemaPoolOptions } from "../src/lib/db/database-schema.ts";
+
 import {
   createVercelBlobStore,
   DATABASE_PREFIX,
@@ -91,7 +93,11 @@ async function main() {
     console.log("Applying migrations…");
     await runMigrations({ connectionString });
 
-    const database = new pg.Pool({ connectionString, max: 2 });
+    const database = new pg.Pool({
+      connectionString,
+      max: 2,
+      ...databaseSchemaPoolOptions(),
+    });
 
     try {
       console.log(`Restoring ${backupPath}…`);

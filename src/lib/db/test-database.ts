@@ -1,6 +1,8 @@
 import pg from "pg";
 
+import { readDatabaseSchema } from "../../../db/database-schema.mjs";
 import { runMigrations } from "../../../db/migrate.mjs";
+import { databaseSchemaPoolOptions } from "./database-schema.ts";
 import {
   lockEnvelopeAuditChain,
   recordAuditEvent,
@@ -43,6 +45,24 @@ async function ensureDatabaseExists(connectionString: string, name: string) {
   }
 }
 
+// With DATABASE_SCHEMA set, the schema must exist before the migrator runs.
+async function createMappedSchema(connectionString: string) {
+  const schema = readDatabaseSchema();
+
+  if (schema === undefined) {
+    return;
+  }
+
+  const client = new pg.Client({ connectionString });
+
+  try {
+    await client.connect();
+    await client.query(`create schema if not exists ${schema}`);
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+}
+
 export async function openTestDatabase(): Promise<pg.Pool> {
   const connectionString =
     process.env.E2E_DATABASE_URL ?? DEFAULT_TEST_DATABASE_URL;
@@ -55,9 +75,14 @@ export async function openTestDatabase(): Promise<pg.Pool> {
   }
 
   await ensureDatabaseExists(connectionString, name);
+  await createMappedSchema(connectionString);
   await runMigrations({ connectionString, log: () => undefined });
 
-  return new pg.Pool({ connectionString, max: 12 });
+  return new pg.Pool({
+    connectionString,
+    max: 12,
+    ...databaseSchemaPoolOptions(),
+  });
 }
 
 /**

@@ -6,6 +6,7 @@ import pg, {
   type QueryResultRow,
 } from "pg";
 
+import { databaseSchemaPoolOptions } from "./database-schema.ts";
 import { getEnv } from "../utils/env.ts";
 import { requireConfigValue } from "../services/service-config.ts";
 
@@ -45,6 +46,7 @@ export function getDb(): Pool {
     // connections are released quickly there instead of being left to die.
     idleTimeoutMillis: isOnVercel ? 5_000 : 30_000,
     max: process.env.NODE_ENV === "production" ? 10 : 5,
+    ...databaseSchemaPoolOptions(),
   });
 
   pool.on("error", (error) => {
