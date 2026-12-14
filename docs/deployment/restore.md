@@ -9,11 +9,18 @@ A restore needs the backup store's token and a database password. Both stay with
 - **SignuDoc's own daily backup** (`/api/internal/backup`, 08:00 UTC) writes `database/<time>.ndjson.gz` and `files/...` to the private store `signudoc-backups`, kept 30 days. It holds only SignuDoc's schema and files. **This is the one we restore from.**
 - **Supabase's backups of the whole project** hold every application's data. Restoring one turns back Cordero CRM, The League and cal.diy too. That is never a SignuDoc decision, and never a way to fix SignuDoc alone.
 
-What a Supabase project restore does to the `signudoc_app` role, its password and its settings is to be checked against Supabase's documentation and recorded in the rehearsal report (`specs/001-foundation/reviews/deploy-001-rehearsal.md`, task T-010). Until that is recorded, assume it may lose the password or the role's settings. After **any** restore of the project, whoever ordered it:
+## After a Supabase project restore
 
-1. **human** Run `db/platform/90-verify.sql` in the SQL editor. If a row is not `ok`, run `01-role-and-schema.sql`, `02-limits.sql`, `03-grants.sql` again, then `90-verify.sql`.
-2. **human** If SignuDoc cannot connect (`password authentication failed` in the runtime logs), set the password again as in [first-deployment.md](first-deployment.md), section 1, steps 4 and 5, with the password from the password manager. Nothing changes in Vercel.
-3. **agent** Check that the app answers and that `signudoc.signudoc_migrations` lists the versions of the deployed release.
+Supabase's daily backups do not keep the passwords of custom roles ([Database Backups](https://supabase.com/docs/guides/platform/backups), checked 2026-12-14; see the rehearsal report, `specs/001-foundation/reviews/deploy-001-rehearsal.md`). After a restore of the whole project, `signudoc_app`, its settings, the schema and the data come back, but the role cannot log in: SignuDoc fails with `password authentication failed`. This applies whoever ordered the restore, and on each project restored (development or production).
+
+Do these steps in order. Steps 1 to 3 are the database password rotation in [secret-rotation.md](secret-rotation.md#the-signudoc_app-database-password), with one difference: the old password no longer works, so there is no old one to keep, and the site stays down until step 3 is done.
+
+1. **human** Make a new `signudoc_app` password in the password manager. Run `node db/platform/scram-verifier.mjs`, type it at the hidden prompt, and in the SQL editor of the restored project run `alter role signudoc_app password '<the printed SCRAM-SHA-256 line>';`. Do not reuse the old password.
+2. **human** Put the new password in both database URLs. Production: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in Vercel, Production. Development: `DATABASE_URL` in Vercel, Preview, and `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in `.env.local`.
+3. **human** Redeploy: the current Production deployment (Vercel, Deployments, Redeploy), or the newest preview for development. A variable change reaches only deployments built after it.
+4. **agent** Run `db/platform/90-verify.sql`, whole and unchanged, through the Supabase MCP (on production only after the human typed `provision production`; otherwise the human runs it in the SQL editor and sends the agent the rows). Every row must be `ok`. If one is not, `01-role-and-schema.sql`, `02-limits.sql` and `03-grants.sql` run again, in that order, then `90-verify.sql`.
+5. **agent** Check the deployment as in the rules of [secret-rotation.md](secret-rotation.md#rules-for-every-rotation): READY, `/verify` and `/api/v1/openapi.json` answer 200, `get_runtime_errors` is quiet. On the restored project, `signudoc_app` has sessions again and none are idle in a transaction, and `signudoc.signudoc_migrations` lists the versions of the deployed release. For development, `node .claude/harness/harness.mjs db target` is OK.
+6. **human** Delete the old password from the password manager, and record the restore and the new password (date, why) with the incident.
 
 ## Before any restore
 
