@@ -169,3 +169,37 @@ How the hash is made: one line per row with `ours = false`, `schema<TAB>kind<TAB
 ### Verdict
 
 `approve` for T-010. AC-003, AC-008 (development) and the database half of AC-006 and AC-007 hold on development, with the evidence above. One item is still open: the pooler region, which the human reads.
+
+## Blob stores (H-2)
+
+Done by the deployer on 2026-12-14 at the human's request ("Can you do the blob stores in vercel while I am doing the rest?"). Team `cordero-management`, project `signudoc`.
+
+### What was done
+
+- Before: `vercel blob list-stores --all` showed no stores in the team, so nothing was skipped.
+- Created with the Vercel MCP (`create_storage_stores_blob`, no `projectId`, so not connected):
+
+  | Store | Id | Access | Region | Connected |
+  |---|---|---|---|---|
+  | `signudoc-files` | `store_FWRwDQ6bk1O2veNc` | private | `fra1` | no |
+  | `signudoc-dev-files` | `store_sNzXMkGblavcdnOz` | private | `fra1` | no |
+  | `signudoc-backups` | `store_Y8gL3z0O56J2yVZA` | private | `fra1` | no (and must stay so) |
+
+- After: `vercel blob list-stores --all` lists the three, all `fra1`, status `available`, no projects. The create responses show `access: private`. The project's environment variables (names only, no decryption): none, so nothing was added.
+
+### Why the connections were not made
+
+The runbook wants each connection limited to some environments and with no read-write token variable. Neither tool can do that exactly:
+
+- The MCP create tool, given a `projectId`, connects the store and creates its variables with no choice of environment and no token option.
+- The installed Vercel CLI (54.6.1) has no `vercel storage connect` (current docs show it with `--environment` and OIDC by default), and `vercel blob create-store --yes` connects every environment.
+
+So the connections are left to the human; approximating them could add `BLOB_READ_WRITE_TOKEN` or connect the wrong environment.
+
+### Left for the human
+
+1. Vercel, team `cordero-management`, Storage, `signudoc-files`, Projects (Connect Project): project `signudoc`, environments **Production** only, "Add a read-write token env var" **unticked**.
+2. Storage, `signudoc-dev-files`, Connect Project: project `signudoc`, **Preview** and **Development** only, token box **unticked**.
+3. Do not connect `signudoc-backups`. Open its settings, copy its read-write token and enter it as `BACKUP_BLOB_READ_WRITE_TOKEN` (Production, Sensitive) in step 5 of the runbook. It is a secret: it stays with you. The runbook's advice to put the backup store in another team cannot apply here: the account has only one team, so it lives beside the install.
+4. Check that Settings, Security, OIDC Federation stays on (the app uses `VERCEL_OIDC_TOKEN` with `BLOB_STORE_ID`).
+5. Then tell the deployer: it checks by name that `BLOB_STORE_ID` exists for Production and for Preview/Development and that no `BLOB_READ_WRITE_TOKEN` appeared.
