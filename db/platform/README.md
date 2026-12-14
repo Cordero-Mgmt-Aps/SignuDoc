@@ -27,7 +27,7 @@ Each script is safe to run again: a second run changes nothing. Run `03-grants.s
 
 The password never goes into a file, a command line, the chat, or the SQL editor. The editor keeps a query history, and Postgres can log statements. What goes there instead is a SCRAM verifier: a salted hash that Postgres accepts in place of the password, and that cannot be turned back into it.
 
-1. Create a new password in the password manager: at least 16 characters, letters, digits and punctuation only (printable ASCII). Use a long random one, for example 32 characters. Use a different password for each project.
+1. Create a new password in the password manager. The script accepts printable ASCII of at least 16 characters; use 32 random characters, letters and digits only, because anything else must be URL-encoded in a connection string. Use a different password for each project.
 2. In a terminal, in this repository, run:
 
    ```bash
@@ -37,7 +37,7 @@ The password never goes into a file, a command line, the chat, or the SQL editor
    It asks for the password twice and shows nothing while you type. It prints one line that starts with `alter role signudoc_app password 'SCRAM-SHA-256$4096:`.
 
 3. Paste that line into the SQL editor of the **same** project and run it.
-4. Store the password in the password manager, one entry per project, named for example `SignuDoc signudoc_app (development)`.
+4. Store the password in the password manager, one entry per project, named `SignuDoc development database` or `SignuDoc production database`.
 
 To change the password later, repeat these steps. Then update both connection strings in the local environment file or in Vercel, and redeploy. `docs/deployment/secret-rotation.md` has the full steps.
 
