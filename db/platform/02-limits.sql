@@ -4,8 +4,10 @@
 -- migration cannot use up the shared connections or hold a lock the other
 -- applications wait on. Run after 01-role-and-schema.sql.
 --
--- Where to run it: the Supabase SQL editor, development project first, then
--- production, as postgres. A human runs it. Safe to run again.
+-- Where to run it: development project first, then production, as postgres.
+-- The production-deployer runs it through the Supabase MCP server, as this
+-- whole committed file, unchanged; on production only after the human has
+-- typed "provision production". Safe to run again.
 --
 -- The numbers are decided in specs/001-foundation/tasks.md (Approach):
 --   connection limit 10        one sixth of max_connections = 60, leaving

@@ -3,7 +3,7 @@
 How SignuDoc goes live for the first time at https://docusign.corderomgmt.com, on the Supabase projects it shares with Cordero CRM, The League and cal.diy. Development first, production last. Every step says who does it:
 
 - **human**: Ernesto, in a dashboard, the Supabase SQL editor, the DNS provider or the chat. Anything with a password, key or connection string is a human step.
-- **agent**: the production-deployer, with read-only tools, `npm run db:migrate` against development, and the merge and push to `main` after `send to production`.
+- **agent**: the production-deployer, with read-only tools, the committed provisioning scripts of `db/platform` run through the Supabase MCP (production only after `provision production`), `npm run db:migrate` against development, and the merge and push to `main` after `send to production`.
 
 Background: [the isolation contract](../harness/shared-supabase.md), [the variable list](environment-variables.md), the provisioning scripts in `db/platform/` (start with its `README.md`), and the plan in `specs/001-foundation/tasks.md`.
 
@@ -14,11 +14,11 @@ Background: [the isolation contract](../harness/shared-supabase.md), [the variab
 
 ## 1. Provision the development project (H-1)
 
-1. **human** Open the Supabase **development** project (`vtuafbtzybztozoucajw`), SQL editor. Run, one at a time and in this order, the contents of `db/platform/01-role-and-schema.sql`, `02-limits.sql`, `03-grants.sql`. Each is safe to run twice.
-2. **human** Run `db/platform/90-verify.sql`. Every row must say `ok = true`. If one does not, stop and send the agent the `check` names that failed (not the rest of the output).
+1. **agent** On the Supabase **development** project (`vtuafbtzybztozoucajw`), through the `supabase-dev` MCP: `db/platform/91-inventory.sql` (the "before"), then `01-role-and-schema.sql`, `02-limits.sql`, `03-grants.sql`, one at a time and in this order, each as the whole committed file, unchanged. Each is safe to run twice. No approval is needed on development.
+2. **agent** `90-verify.sql` and `91-inventory.sql` again. Every row with a value in `ok` must be `true`, and the inventory must be identical outside `signudoc`. If not, the agent stops and reports; you do not go on to the password. The results go into `specs/001-foundation/reviews/deploy-001-rehearsal.md`.
 3. **human** Make a password for `signudoc_app` in the password manager: at least 32 characters, letters and numbers only (anything else must be URL-encoded in a connection string). Save it as "SignuDoc development database".
-4. **human** On your computer, in the repository: `node db/platform/scram-verifier.mjs`. It asks for the password without showing it and prints a line that starts with `SCRAM-SHA-256$`. That line is a one-way fingerprint of the password, not the password.
-5. **human** In the SQL editor run `alter role signudoc_app password '<the printed line>';`. Supabase's query history then holds the fingerprint only.
+4. **human** On your computer, in the repository: `node db/platform/scram-verifier.mjs`. It asks for the password twice without showing it and prints one line that starts with `alter role signudoc_app password 'SCRAM-SHA-256$`. The quoted part is a one-way fingerprint of the password, not the password.
+5. **human** Open the development project's SQL editor, paste that line and run it. Supabase's query history then holds the fingerprint only.
 6. **human** Settings, API (Data API), Exposed schemas: check that `signudoc` is **not** in the list. Do not add it.
 7. **human** Write `.env.local` from the Development table in [environment-variables.md](environment-variables.md).
 8. **agent** `node .claude/harness/harness.mjs db target` must say the target is development, schema `signudoc`, role `signudoc_app`. If not, the agent names what to fix in `.env.local`.
@@ -53,9 +53,11 @@ Background: [the isolation contract](../harness/shared-supabase.md), [the variab
 
 ## 5. Provision production and enter its variables (H-3)
 
-1. **human** Repeat section 1, steps 1 to 6, on the Supabase **production** project (`lumdcicucgjwtccycxtk`), with a **new** password ("SignuDoc production database"), never the development one.
-2. **human** Enter the **Production** variables from [environment-variables.md](environment-variables.md). Check that the Resend domain and the Vercel domain still show as verified.
-3. **human** Tell the agent you are done. Do not paste anything.
+1. **human** Type `provision production` in the chat. It allows the agent to run the provisioning scripts on production for 24 hours, and it ends early if a script changes.
+2. **agent** Section 1, steps 1 and 2, on the Supabase **production** project (`lumdcicucgjwtccycxtk`) through the `supabase-prod` MCP. If the hook refuses a script, the agent stops and reports the reason. The results go into `specs/001-foundation/reviews/deploy-001-release.md`.
+3. **human** Section 1, steps 3 to 6, on the production project, with a **new** password ("SignuDoc production database"), never the development one.
+4. **human** Enter the **Production** variables from [environment-variables.md](environment-variables.md). Check that the Resend domain and the Vercel domain still show as verified.
+5. **human** Tell the agent you are done. Do not paste anything.
 
 ## 6. Production preflight (T-012)
 

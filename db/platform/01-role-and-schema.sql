@@ -3,14 +3,15 @@
 -- What it does: creates the login role signudoc_app (no password) and the
 -- schema signudoc owned by it. Nothing else in the database is touched.
 --
--- Where to run it: the Supabase SQL editor of the DEVELOPMENT project first
--- (vtuafbtzybztozoucajw), then, after the rehearsal, the PRODUCTION project
--- (lumdcicucgjwtccycxtk). Run it as the editor's default user (postgres).
--- A human runs it; agents never do. Safe to run again: a second run changes
+-- Where to run it: the DEVELOPMENT project first (vtuafbtzybztozoucajw), then,
+-- after the rehearsal, the PRODUCTION project (lumdcicucgjwtccycxtk), as
+-- postgres. The production-deployer runs it through the Supabase MCP server,
+-- as this whole committed file, unchanged; on production only after the human
+-- has typed "provision production". Safe to run again: a second run changes
 -- nothing.
 --
--- Then run 02-limits.sql, 03-grants.sql and 90-verify.sql, and set the
--- password as db/platform/README.md explains.
+-- Then 02-limits.sql, 03-grants.sql and 90-verify.sql. The human then sets the
+-- password and checks the Exposed schemas, as db/platform/README.md explains.
 --
 -- How to check it worked (also covered by 90-verify.sql):
 --   select rolname, rolsuper, rolinherit, rolcreaterole, rolcreatedb,

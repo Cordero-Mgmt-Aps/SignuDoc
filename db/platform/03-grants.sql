@@ -6,15 +6,18 @@
 -- outside the schema signudoc and the role signudoc_app: no other schema, no
 -- project-wide setting, no extension. Run after 02-limits.sql.
 --
--- Where to run it: the Supabase SQL editor, development project first, then
--- production, as postgres. A human runs it. Safe to run again, also after
--- the migrations have created tables (it then also closes those).
+-- Where to run it: development project first, then production, as postgres.
+-- The production-deployer runs it through the Supabase MCP server, as this
+-- whole committed file, unchanged; on production only after the human has
+-- typed "provision production". Safe to run again, also after the migrations
+-- have created tables (it then also closes those).
 --
 -- It acts as signudoc_app (SET ROLE), so every revoke is made by the owner of
 -- the objects. 01-role-and-schema.sql gave postgres the right to do that.
 --
 -- Not done here, by design: the schema is not added to the Data API's
--- exposed schemas (Settings, API). Check there that signudoc is not listed.
+-- exposed schemas (Settings, API). The human checks there that signudoc is
+-- not listed.
 --
 -- How to check it worked (also covered by 90-verify.sql):
 --   select nspacl from pg_namespace where nspname = 'signudoc';

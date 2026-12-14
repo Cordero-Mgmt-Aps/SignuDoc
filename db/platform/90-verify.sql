@@ -4,10 +4,12 @@
 -- set up as the isolation contract requires (docs/harness/shared-supabase.md,
 -- AC-006 and AC-007 of specs/001-foundation). It changes nothing.
 --
--- Where to run it: after 01, 02 and 03, in the Supabase SQL editor of the
--- project you just provisioned (development first, then production), as
--- postgres. The production-deployer also runs it read-only through the MCP
--- server before a rehearsal and a release.
+-- Where to run it: after 01, 02 and 03, on the project just provisioned
+-- (development first, then production), as postgres. The production-deployer
+-- runs it through the Supabase MCP server, as this whole committed file,
+-- unchanged, after provisioning and again before a rehearsal and a release.
+-- It needs the role signudoc_app to exist: before 01 has run, it stops with
+-- an error.
 --
 -- Catalog only: it reads pg_roles, pg_auth_members, pg_db_role_setting,
 -- pg_namespace, pg_class, pg_proc, pg_type, pg_constraint, pg_default_acl and
@@ -16,13 +18,14 @@
 --
 -- How to read the result: one result set, columns check, expected, actual, ok.
 --   ok = true    the check passed.
---   ok = false   stop: do not set the password or run the migrations; send the
---                row to the production-deployer.
+--   ok = false   stop: the production-deployer reports the row; nobody sets
+--                the password or runs the migrations until it is fixed.
 --   ok is empty  a value written down for the record, not a pass/fail check.
 -- Every row with a value in ok must be true.
 --
 -- Not checkable in SQL: the Data API's exposed schemas live in the project
--- settings. Check Settings, API, Exposed schemas: signudoc must not be listed.
+-- settings. The human checks Settings, API, Exposed schemas: signudoc must not
+-- be listed.
 -- The rows "API roles ..." below prove that even if it were listed, the API
 -- roles could not use anything in it.
 

@@ -2,7 +2,7 @@
 
 These scripts give SignuDoc its own login role, `signudoc_app`, and its own schema, `signudoc`, inside a Supabase project that other applications also use. They touch nothing else: no other schema, no project-wide setting, no extension. The rules they implement are in [`docs/harness/shared-supabase.md`](../../docs/harness/shared-supabase.md). The numbers come from `specs/001-foundation/tasks.md`.
 
-A human runs them, in the Supabase SQL editor, as the editor's default user (`postgres`). Agents never run them against Supabase. Run them on the **development** project (`vtuafbtzybztozoucajw`) first. Run them on **production** (`lumdcicucgjwtccycxtk`) only after the rehearsal on development has passed. The full first-deployment order is in `docs/deployment/first-deployment.md`.
+The production-deployer runs them through the Supabase MCP server, which connects as the project's `postgres` role. A hook lets a script through only when the query is the whole committed file, unchanged, one file per call; no other agent may run them, and nobody sends a hand-written statement instead. The **development** project (`vtuafbtzybztozoucajw`) comes first, and there the production-deployer runs them without asking. On **production** (`lumdcicucgjwtccycxtk`) it runs them only after the rehearsal on development has passed and the human has typed `provision production` in the chat. That approval lasts 24 hours and ends early if a script changes, comments included. Three steps stay with the human: the role's password, the Exposed schemas check, and the environment file. The full first-deployment order is in `docs/deployment/first-deployment.md`.
 
 | Order | File                     | What it does                                                                                                                                                              | Changes anything |
 | ----- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -17,11 +17,11 @@ Each script is safe to run again: a second run changes nothing. Run `03-grants.s
 
 ## Steps, per project
 
-1. Open the project in the Supabase dashboard, then the SQL editor.
-2. Paste and run `01-role-and-schema.sql`, then `02-limits.sql`, then `03-grants.sql`. Each must finish without an error. If one stops with an error that names `signudoc_app` or `signudoc`, do not go on: send the message to the production-deployer.
-3. Run `90-verify.sql`. Every row with a value in `ok` must be `true`. Rows with an empty `ok` are written down for the record. A `false` row means stop: do not set the password, and send the row to the production-deployer.
-4. Settings, API, Exposed schemas: `signudoc` must **not** be listed. Do not add it.
-5. Set the password (next section).
+1. **production-deployer** Runs `91-inventory.sql` and saves the result (the "before"). On production it first checks that the human has typed `provision production`.
+2. **production-deployer** Runs `01-role-and-schema.sql`, then `02-limits.sql`, then `03-grants.sql`, each as the whole committed file. Each must finish without an error. If one stops with an error, it stops there and reports the error; a script that needs a change is edited here, committed and reviewed before it runs again.
+3. **production-deployer** Runs `90-verify.sql` and `91-inventory.sql` again. Every row with a value in `ok` must be `true`; rows with an empty `ok` are written down for the record. The inventory must be identical outside `signudoc`. A `false` row or a difference means stop: the human does not set the password yet. The results go into the spec's rehearsal or release report.
+4. **human** Settings, API, Exposed schemas: `signudoc` must **not** be listed. Do not add it.
+5. **human** Set the password (next section).
 
 ## Setting the password
 

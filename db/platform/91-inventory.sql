@@ -4,9 +4,10 @@
 -- run can be shown to have changed nothing outside signudoc (AC-008, AC-009
 -- of specs/001-foundation). It changes nothing.
 --
--- Where to run it: through the read-only MCP server (production-deployer) or
--- the Supabase SQL editor, before and after `npm run db:migrate` on
--- development and around the production build. Save both results and compare
+-- Where to run it: the production-deployer runs it through the Supabase MCP
+-- server, as this whole committed file, unchanged: before and after the
+-- provisioning scripts, before and after `npm run db:migrate` on development,
+-- and around the production build. Save both results and compare
 -- them: every row with ours = false must be identical (same count, same md5).
 -- The neighbours are live applications, so a difference outside signudoc
 -- can also be their own deployment; check the names before raising an alarm.
