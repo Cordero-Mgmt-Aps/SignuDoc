@@ -117,10 +117,10 @@ updated: 2026-12-12
   - How: the diff only. Schema name validation before it is spliced into SQL; the client subclass does not change parameter handling; `db/platform` grants nothing outside `signudoc` and nothing to the API roles; the verifier script never prints or stores the password; no secret or connection string in any file.
   - Check: verdict with high and critical findings only.
 
-- [ ] H-1 [owner: human] [deps: T-007] HUMAN: provision the development project
+- [x] H-1 [owner: human] [deps: T-007] HUMAN: provision the development project
   - In the Supabase **development** project's SQL editor run `db/platform/01`, `02`, `03`, then `90-verify.sql` (all `ok`). Run `node db/platform/scram-verifier.mjs`, set the password with the printed verifier, store the password in the password manager. Check Settings, API, Exposed schemas does not list `signudoc`. Write `.env.local` as in the Development list of T-008.
 
-- [ ] T-010 [owner: production-deployer] [deps: H-1, T-006] Rehearse on development (AC-003, AC-006, AC-007, AC-008)
+- [x] T-010 [owner: production-deployer] [deps: H-1, T-006] Rehearse on development (AC-003, AC-006, AC-007, AC-008)
   - Files: write `specs/001-foundation/reviews/deploy-001-rehearsal.md`.
   - How: through the read-only `supabase-dev` MCP: run `90-verify.sql` and `91-inventory.sql` (before). Stop if any of the three constraint names exists outside `signudoc`. Then `node .claude/harness/harness.mjs db target`, `npm run db:migrate` (expect every migration applied `in schema signudoc`), `npm run db:migrate` again (expect `up to date`). Inventory again (after): identical outside `signudoc`; applied versions equal `db/migrations`. Check that the three constraints exist in `signudoc`; record whether an event trigger touched the new tables (`relrowsecurity` on `signudoc` tables). Record `show max_connections`, the pooler host and region (from the host name, not the password), and what a Supabase backup/restore does with custom roles and their passwords (Supabase docs).
   - Check: the report shows the before/after inventory hashes, the version list and every verify row.
